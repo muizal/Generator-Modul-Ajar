@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Asisten Guru AI - Generator Modul Ajar Otomatis</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/4.2.12/marked.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://unpkg.com/html-docx-js/dist/html-docx.js"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc;
+        }
+        .form-input, .form-select {
+            transition: all 0.3s ease;
+        }
+        .card {
+            background-color: white;
+            border-radius: 0.75rem;
+            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+        }
+        #output-container h1 { font-size: 1.5rem; font-weight: 700; margin-top: 1.25rem; margin-bottom: 0.5rem; border-bottom: 2px solid #e2e8f0; padding-bottom: 0.25rem; }
+        #output-container h2 { font-size: 1.25rem; font-weight: 600; margin-top: 1rem; margin-bottom: 0.5rem; color: #1e3a8a; }
+        #output-container h3 { font-size: 1.1rem; font-weight: 600; margin-top: 0.75rem; margin-bottom: 0.25rem; }
+        #output-container p, #output-container li { color: #334155; line-height: 1.6; }
+        #output-container ul { list-style-type: disc; margin-left: 1.5rem; }
+        #output-container ol { list-style-type: decimal; margin-left: 1.5rem; }
+        .loader {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #3b82f6;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .btn-disabled {
+            cursor: not-allowed;
+            background-color: #9ca3af;
+        }
+    </style>
+</head>
+<body class="antialiased text-gray-800">
+
+    <div class="min-h-screen container mx-auto px-4 py-8">
+        
+        <!-- Header -->
+        <header class="text-center mb-8">
+            <div class="inline-flex items-center gap-3 bg-blue-100 text-blue-800 py-3 px-6 rounded-full">
+                 <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" fill="currentColor" class="bi bi-robot" viewBox="0 0 16 16">
+                    <path d="M6 12.5a.5.5 0 0 1 .5-.5h3a.5.5 0 0 1 0 1h-3a.5.5 0 0 1-.5-.5M3 8.062C3 6.76 4.235 5.765 5.53 5.886a26.6 26.6 0 0 0 4.94 0C11.765 5.765 13 6.76 13 8.062v1.157a.93.93 0 0 1-.765.935c-.845.147-2.34.346-4.235.346-1.895 0-3.39-.2-4.235-.346A.93.93 0 0 1 3 9.219zm4.542-.827a.25.25 0 0 0 .217.065l.92.28a.25.25 0 0 0 .217-.065l.92-.28a.25.25 0 0 0 .14-.236l.246-1.137a.25.25 0 0 0-.217-.28l-1.138-.246a.25.25 0 0 0-.236.14l-.28.92a.25.25 0 0 0 .065.217m-5.357.28a.25.25 0 0 0 .217.065l.92.28a.25.25 0 0 0 .217-.065l.92-.28a.25.25 0 0 0 .14-.236l.246-1.137a.25.25 0 0 0-.217-.28l-1.138-.246a.25.25 0 0 0-.236.14l-.28.92a.25.25 0 0 0 .065.217"/>
+                    <path d="M8 1a2.5 2.5 0 0 1 2.5 2.5V4h-5v-.5A2.5 2.5 0 0 1 8 1m3.5 3v-.5a3.5 3.5 0 1 0-7 0V4H1v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V4zM2 5h12v9a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1z"/>
+                </svg>
+                <h1 class="text-3xl font-bold">Asisten Guru AI</h1>
+            </div>
+            <p class="text-gray-500 mt-2 max-w-2xl mx-auto">Cukup unggah Capaian Pembelajaran (CP), isi detail, dan biarkan AI merancang Modul Ajar Kurikulum Merdeka yang lengkap untuk Anda.</p>
+        </header>
+
+        <!-- Main Content -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+            
+            <!-- Input Form -->
+            <div class="card p-6 md:p-8">
+                <h2 class="text-2xl font-semibold mb-6 border-b pb-4">1. Masukkan Data Pembelajaran</h2>
+                <form id="generator-form" class="space-y-6">
+                    
+                    <div>
+                        <label for="teacher-name" class="block text-sm font-medium text-gray-700 mb-1">Nama Guru</label>
+                        <input type="text" id="teacher-name" class="form-input w-full border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500" placeholder="Contoh: Budi Hartono, S.Pd." required>
+                    </div>
+
+                    <div>
+                        <label for="school-name" class="block text-sm font-medium text-gray-700 mb-1">Nama Sekolah</label>
+                        <input type="text" id="school-name" class="form-input w-full border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500" placeholder="Contoh: SDN Merdeka 1" required>
+                    </div>
+                    
+                    <div>
+                        <label for="grade-level" class="block text-sm font-medium text-gray-700 mb-1">Kelas / Fase</label>
+                        <select id="grade-level" class="form-select w-full border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500" required>
+                            <option value="" disabled selected>Pilih Kelas atau Fase</option>
+                            <optgroup label="Fase">
+                                <option value="Fase A (Kelas I - II SD)">Fase A (Kelas I - II SD)</option>
+                                <option value="Fase B (Kelas III - IV SD)">Fase B (Kelas III - IV SD)</option>
+                                <option value="Fase C (Kelas V - VI SD)">Fase C (Kelas V - VI SD)</option>
+                                <option value="Fase D (Kelas VII - IX SMP)">Fase D (Kelas VII - IX SMP)</option>
+                                <option value="Fase E (Kelas X SMA)">Fase E (Kelas X SMA)</option>
+                                <option value="Fase F (Kelas XI - XII SMA)">Fase F (Kelas XI - XII SMA)</option>
+                            </optgroup>
+                            <optgroup label="Kelas Satuan">
+                                <option value="Kelas I SD">Kelas I SD</option>
+                                <option value="Kelas II SD">Kelas II SD</option>
+                                <option value="Kelas III SD">Kelas III SD</option>
+                                <option value="Kelas IV SD">Kelas IV SD</option>
+                                <option value="Kelas V SD">Kelas V SD</option>
+                                <option value="Kelas VI SD">Kelas VI SD</option>
+                                <option value="Kelas VII SMP">Kelas VII SMP</option>
+                                <option value="Kelas VIII SMP">Kelas VIII SMP</option>
+                                <option value="Kelas IX SMP">Kelas IX SMP</option>
+                                <option value="Kelas X SMA">Kelas X SMA</option>
+                                <option value="Kelas XI SMA">Kelas XI SMA</option>
+                                <option value="Kelas XII SMA">Kelas XII SMA</option>
+                            </optgroup>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label for="subject-matter" class="block text-sm font-medium text-gray-700 mb-1">Materi Ajar</label>
+                        <input type="text" id="subject-matter" class="form-input w-full border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500" placeholder="Contoh: Sistem Pencernaan Manusia" required>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Unggah Dokumen Capaian Pembelajaran</label>
+                        <div class="mt-1 flex justify-center px-6 pt-5 pb-6 border-2 border-gray-300 border-dashed rounded-md">
+                            <div class="space-y-1 text-center">
+                                <svg class="mx-auto h-12 w-12 text-gray-400" stroke="currentColor" fill="none" viewBox="0 0 48 48" aria-hidden="true">
+                                    <path d="M28 8H12a4 4 0 00-4 4v20m32-12v8m0 0v8a4 4 0 01-4 4H12a4 4 0 01-4-4v-4m32-4l-3.172-3.172a4 4 0 00-5.656 0L28 28M8 32l9.172-9.172a4 4 0 015.656 0L28 28m0 0l4 4m4-24h8m-4-4v8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                                </svg>
+                                <div class="flex text-sm text-gray-600">
+                                    <label for="cp-file" class="relative cursor-pointer bg-white rounded-md font-medium text-blue-600 hover:text-blue-500 focus-within:outline-none focus-within:ring-2 focus-within:ring-offset-2 focus-within:ring-blue-500">
+                                        <span>Pilih file untuk diunggah</span>
+                                        <input id="cp-file" name="cp-file" type="file" class="sr-only" accept=".txt,.pdf,.docx" required>
+                                    </label>
+                                    <p class="pl-1">atau seret dan lepas</p>
+                                </div>
+                                <p class="text-xs text-gray-500" id="file-name">TXT, PDF, DOCX hingga 10MB</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <button type="submit" id="generate-btn" class="w-full flex justify-center items-center gap-2 py-3 px-4 border border-transparent rounded-md shadow-sm text-lg font-semibold text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="currentColor" class="bi bi-stars" viewBox="0 0 16 16">
+                            <path d="M7.657 6.247c.11-.33.576-.33.686 0l.645 1.937a2.89 2.89 0 0 0 1.829 1.828l1.936.645c.33.11.33.576 0 .686l-1.937.645a2.89 2.89 0 0 0-1.828 1.829l-.645 1.936a.361.361 0 0 1-.686 0l-.645-1.937a2.89 2.89 0 0 0-1.828-1.828l-1.937-.645a.361.361 0 0 1 0-.686l1.937-.645a2.89 2.89 0 0 0 1.828-1.828zM3.794 1.148a.217.217 0 0 1 .412 0l.387 1.162c.173.518.579.924 1.097 1.097l1.162.387a.217.217 0 0 1 0 .412l-1.162.387A1.73 1.73 0 0 0 4.593 5.9l-.387 1.162a.217.217 0 0 1-.412 0L3.407 5.9A1.73 1.73 0 0 0 2.31 4.807l-1.162-.387a.217.217 0 0 1 0-.412l1.162-.387A1.73 1.73 0 0 0 3.407 2.31zM10.863.099a.145.145 0 0 1 .274 0l.258.774c.115.346.386.617.732.732l.774.258a.145.145 0 0 1 0 .274l-.774.258a1.16 1.16 0 0 0-.732.732l-.258.774a.145.145 0 0 1-.274 0l-.258-.774a1.16 1.16 0 0 0-.732-.732l-.774-.258a.145.145 0 0 1 0-.274l.774-.258c.346-.115.617-.386.732-.732z"/>
+                        </svg>
+                        <span>Hasilkan Modul Ajar</span>
+                    </button>
+                </form>
+            </div>
+            
+            <!-- Output Display -->
+            <div class="card p-6 md:p-8">
+                <div class="flex justify-between items-center border-b pb-4 mb-6">
+                    <h2 class="text-2xl font-semibold">2. Hasil Modul Ajar AI</h2>
+                    <div id="download-buttons" class="space-x-2 hidden">
+                        <button id="pdf-btn" class="bg-red-500 text-white px-3 py-1 rounded-md text-sm font-medium hover:bg-red-600">PDF</button>
+                        <button id="docx-btn" class="bg-blue-500 text-white px-3 py-1 rounded-md text-sm font-medium hover:bg-blue-600">Word</button>
+                        <button id="txt-btn" class="bg-gray-500 text-white px-3 py-1 rounded-md text-sm font-medium hover:bg-gray-600">TXT</button>
+                    </div>
+                </div>
+                
+                <div id="output-container" class="prose max-w-none">
+                    <div id="placeholder" class="text-center py-20">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" fill="currentColor" class="bi bi-journal-richtext mx-auto text-gray-300" viewBox="0 0 16 16">
+                            <path d="M7.5 3.75a.75.75 0 1 1-1.5 0 .75.75 0 0 1 1.5 0m-2.25.75a.75.75 0 0 0 0 1.5h5a.75.75 0 0 0 0-1.5zM2 2a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2zm2-1a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1V2a1 1 0 0 0-1-1z"/>
+                            <path d="M2 5.5a.5.5 0 0 1 .5-.5h11a.5.5 0 0 1 0 1h-11a.5.5 0 0 1-.5-.5m0 2a.5.5 0 0 1 .5-.5h11a.5.5 0 0 1 0 1h-11a.5.5 0 0 1-.5-.5m0 2a.5.5 0 0 1 .5-.5h11a.5.5 0 0 1 0 1h-11a.5.5 0 0 1-.5-.5m0 2a.5.5 0 0 1 .5-.5h6a.5.5 0 0 1 0 1h-6a.5.5 0 0 1-.5-.5"/>
+                        </svg>
+                        <p class="mt-4 text-gray-500">Modul ajar Anda akan ditampilkan di sini setelah data diisi dan diproses.</p>
+                    </div>
+                    <div id="loader" class="text-center py-20 hidden">
+                        <div class="loader mx-auto"></div>
+                        <p class="mt-4 text-gray-600 font-medium">AI sedang bekerja... Mohon tunggu sejenak.</p>
+                    </div>
+                    <div id="generated-content"></div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Footer -->
+        <footer class="text-center mt-12 text-gray-400 text-sm">
+            <p>Didukung oleh Gemini 2.5. Dirancang untuk memberdayakan para pendidik Indonesia.</p>
+        </footer>
+    </div>
+
+    <script>
+        const form = document.getElementById('generator-form');
+        const generateBtn = document.getElementById('generate-btn');
+        const placeholder = document.getElementById('placeholder');
+        const loader = document.getElementById('loader');
+        const outputContainer = document.getElementById('generated-content');
+        const downloadButtons = document.getElementById('download-buttons');
+        const cpFileInput = document.getElementById('cp-file');
+        const fileNameDisplay = document.getElementById('file-name');
+
+        let cpFileContent = '';
+        let generatedMarkdown = '';
+
+        // Handle file input change
+        cpFileInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                fileNameDisplay.textContent = file.name;
+                const reader = new FileReader();
+                reader.onload = (event) => {
+                    // For simplicity, this demo reads file as text. 
+                    // In a real app, PDF/DOCX parsing would be handled server-side or with more complex libraries.
+                    cpFileContent = event.target.result;
+                };
+                reader.readAsText(file); // Reading as text.
+            }
+        });
+
+        // Handle form submission
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const teacherName = document.getElementById('teacher-name').value;
+            const schoolName = document.getElementById('school-name').value;
+            const gradeLevel = document.getElementById('grade-level').value;
+            const subjectMatter = document.getElementById('subject-matter').value;
+
+            if (!cpFileContent) {
+                alert('Mohon unggah file Capaian Pembelajaran terlebih dahulu.');
+                return;
+            }
+
+            // Show loader and disable button
+            placeholder.classList.add('hidden');
+            outputContainer.innerHTML = '';
+            loader.classList.remove('hidden');
+            generateBtn.classList.add('btn-disabled');
+            generateBtn.disabled = true;
+            downloadButtons.classList.add('hidden');
+
+            try {
+                // Construct the prompt for the AI
+                const prompt = `
+                    Anda adalah seorang ahli perancang kurikulum dan pakar dalam pembuatan Modul Ajar berdasarkan Kurikulum Merdeka di Indonesia. 
+                    Buatkan sebuah Modul Ajar yang sangat lengkap, detail, dan praktis berdasarkan data berikut.
+                    Gunakan format Markdown.
+
+                    **DATA INPUT:**
+                    - **Nama Guru:** ${teacherName}
+                    - **Nama Sekolah:** ${schoolName}
+                    - **Kelas / Fase:** ${gradeLevel}
+                    - **Materi Ajar:** ${subjectMatter}
+                    - **Isi Dokumen Capaian Pembelajaran (CP) yang Relevan:** "${cpFileContent}"
+
+                    **TUGAS ANDA:**
+                    Hasilkan Modul Ajar dengan struktur Wajib berikut, pastikan setiap bagian diisi dengan konten yang relevan, kreatif, dan mendalam:
+
+                    # MODUL AJAR: ${subjectMatter.toUpperCase()}
+
+                    ## A. IDENTITAS MODUL
+                    - **Nama Guru:** ${teacherName}
+                    - **Nama Sekolah:** ${schoolName}
+                    - **Fase / Kelas:** ${gradeLevel}
+                    - **Materi Ajar:** ${subjectMatter}
+
+                    ## B. KOMPONEN AWAL
+                    - **Capaian Pembelajaran (CP):** (Kutip bagian paling relevan dari dokumen CP yang diberikan yang sesuai dengan materi ajar).
+                    - **Tujuan Pembelajaran (TP):** (Rumuskan 2-3 tujuan pembelajaran yang spesifik, terukur, dan dapat dicapai, turunan langsung dari CP dan materi ajar).
+                    - **Indikator Pencapaian:** (Buat beberapa indikator konkret untuk setiap Tujuan Pembelajaran).
+
+                    ## C. KOMPONEN INTI
+                    - **Model Pembelajaran:** Model Pembelajaran Reflektif (Sintaks: Memahami, Menerapkan, Merefleksi)
+                    - **Langkah-langkah Pembelajaran (Total alokasi waktu sekitar 90 menit):**
+                        1.  **Pendahuluan (15 Menit):** Rancang aktivitas pembuka yang mengandung tiga unsur:
+                            - **(Mindful):** Aktivitas untuk memusatkan perhatian siswa (contoh: teknik stop, pernapasan sadar).
+                            - **(Meaningful):** Aktivitas yang menghubungkan materi dengan kehidupan siswa (contoh: pertanyaan pemantik yang relevan).
+                            - **(Joyful):** Aktivitas yang menyenangkan (contoh: tebak gambar, yel-yel singkat, permainan cepat).
+                        2.  **Kegiatan Inti (60 Menit):** Rancang aktivitas berdasarkan sintaks model pembelajaran:
+                            - **Tahap Memahami:** Jelaskan aktivitas yang membantu siswa memahami konsep dasar (contoh: guru menjelaskan, siswa membaca materi, menonton video).
+                            - **Tahap Menerapkan:** Jelaskan aktivitas di mana siswa menerapkan pemahaman mereka (contoh: kerja kelompok, eksperimen sederhana, studi kasus, membuat proyek mini).
+                            - **Tahap Merefleksi:** Jelaskan aktivitas yang mendorong siswa untuk merefleksikan proses belajar mereka (contoh: menulis jurnal singkat, diskusi tentang tantangan yang dihadapi, presentasi temuan).
+                        3.  **Penutup (15 Menit):** Rancang aktivitas penutup yang mencakup:
+                            - **(Umpan Balik & Kesimpulan):** Cara guru dan siswa menarik kesimpulan bersama.
+                            - **(Apresiasi):** Cara guru memberikan penghargaan atas usaha siswa.
+                            - **(Gambaran Berikutnya):** Memberikan sedikit bocoran menarik tentang materi pertemuan selanjutnya untuk membangkitkan rasa ingin tahu.
+
+                    ## D. LAMPIRAN
+                    - **Sumber Belajar:** (Sebutkan beberapa sumber belajar seperti buku paket, link video YouTube yang relevan, atau artikel online).
+                    - **Lembar Kerja Peserta Didik (LKPD):** (Buat contoh LKPD sederhana dengan 3-5 pertanyaan atau tugas yang terkait langsung dengan kegiatan inti).
+                    - **Pengayaan dan Remedial:**
+                        - **Pengayaan:** (Berikan satu ide kegiatan untuk siswa yang sudah mencapai tujuan pembelajaran lebih cepat).
+                        - **Remedial:** (Berikan satu ide kegiatan bimbingan untuk siswa yang masih memerlukan bantuan).
+                `;
+
+                // Make the API call to Gemini
+                const apiKey = ""; // API Key will be handled by the environment
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=${apiKey}`;
+
+                const payload = {
+                    contents: [{ parts: [{ text: prompt }] }],
+                };
+
+                const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                if (!response.ok) {
+                    throw new Error(`API call failed with status: ${response.status}`);
+                }
+
+                const result = await response.json();
+                
+                if (result.candidates && result.candidates.length > 0) {
+                    const rawMarkdown = result.candidates[0].content.parts[0].text;
+                    const moduleStartIndex = rawMarkdown.indexOf('# MODUL AJAR');
+                    
+                    // Filter the response to only show the module content
+                    generatedMarkdown = moduleStartIndex !== -1 ? rawMarkdown.substring(moduleStartIndex) : rawMarkdown;
+
+                    const htmlContent = marked.parse(generatedMarkdown);
+                    outputContainer.innerHTML = htmlContent;
+                    downloadButtons.classList.remove('hidden');
+                } else {
+                     throw new Error('No content generated by the AI.');
+                }
+            } catch (error) {
+                outputContainer.innerHTML = `<div class="text-red-500 bg-red-100 p-4 rounded-md"><strong>Terjadi Kesalahan:</strong><p>${error.message}. Mohon coba lagi.</p></div>`;
+                console.error("Error:", error);
+            } finally {
+                // Hide loader and re-enable button
+                loader.classList.add('hidden');
+                generateBtn.classList.remove('btn-disabled');
+                generateBtn.disabled = false;
+            }
+        });
+        
+        // Download logic
+        const { jsPDF } = window.jspdf;
+
+        document.getElementById('pdf-btn').addEventListener('click', () => {
+             const doc = new jsPDF({
+                orientation: 'p',
+                unit: 'mm',
+                format: 'a4'
+             });
+             const contentToPrint = document.getElementById('generated-content');
+             doc.html(contentToPrint, {
+                callback: function(doc) {
+                    doc.save('Modul_Ajar_AI.pdf');
+                },
+                x: 10,
+                y: 10,
+                width: 190,
+                windowWidth: contentToPrint.scrollWidth
+             });
+        });
+
+        document.getElementById('docx-btn').addEventListener('click', () => {
+            // 1. Tentukan margin dalam satuan twentieths of a point (dxa). 1cm ≈ 567 dxa
+            const margins = {
+                top: 2268,    // 4cm
+                right: 1701,  // 3cm
+                bottom: 1701, // 3cm
+                left: 2268,   // 4cm
+                header: 720,
+                footer: 720,
+                gutter: 0
+            };
+
+            // 2. Tentukan CSS untuk styling konten dokumen
+            const styles = `
+                <style>
+                    body {
+                        font-family: 'Times New Roman', Times, serif;
+                        font-size: 12pt;
+                        text-align: justify;
+                    }
+                    /* Judul dan sub-judul dari markdown adalah h1, h2, dll. */
+                    h1, h2, h3, h4, h5, h6 {
+                        font-weight: bold;
+                    }
+                </style>
+            `;
+
+            // 3. Gabungkan style dan konten ke dalam string dokumen HTML lengkap
+            // Catatan: Ukuran kertas A4 akan mengikuti pengaturan default pada aplikasi Word pengguna.
+            // Penomoran halaman otomatis tidak didukung oleh library ini dan harus ditambahkan secara manual di Word.
+            const content = `
+                <!DOCTYPE html>
+                <html>
+                <head>
+                    <meta charset="UTF-8">
+                    ${styles}
+                </head>
+                <body>
+                    ${outputContainer.innerHTML}
+                </body>
+                </html>
+            `;
+            
+            // 4. Konversi ke blob dengan margin dan orientasi yang ditentukan
+            const converted = htmlDocx.asBlob(content, {
+                orientation: 'portrait',
+                margins: margins
+            });
+
+            // 5. Buat link unduhan dan picu unduhan
+            const url = URL.createObjectURL(converted);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'Modul_Ajar_AI.docx';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url); // Membersihkan object URL setelah selesai
+        });
+
+        document.getElementById('txt-btn').addEventListener('click', () => {
+            const blob = new Blob([generatedMarkdown.replace(/#/g, '')], { type: 'text/plain' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'Modul_Ajar_AI.txt';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url); // Membersihkan object URL setelah selesai
+        });
+
+    </script>
+
+</body>
+</html>
+
